@@ -155,11 +155,36 @@ $.evalFile(ZPS_SCRIPTS + "zps_lib.jsxinc");
             var rect = ly.property("ADBE Root Vectors Group").property(1).property("ADBE Vectors Group").property("ADBE Vector Shape - Rect");
             rect.property("ADBE Vector Rect Size").setValue(hl.size);
             rect.property("ADBE Vector Rect Position").setValue([hl.size[0] / 2, hl.size[1] / 2]);
-            var sx = hl.size[0] / size0[0], sy = hl.size[1] / size0[1];
+            if (hl.round) rect.property("ADBE Vector Rect Roundness").setValue(hl.round);
+            // Gradient: a mint -> purple diagonal that starts outside the top-left corner and ends outside the
+            // bottom-right one, in the layer's own coordinates (the points carry a toComp() expression). This is how
+            // the user set every highlight by hand in the Account Review v1; scaling the prototype's points put the
+            // ramp far below the box and the stroke came out one flat colour.
+            var w = hl.size[0], hh = hl.size[1];
             var ramp = ly.property("ADBE Effect Parade").property("ADBE Ramp");
-            ramp.property("ADBE Ramp-0001").setValue([rs0[0] * sx, rs0[1] * sy]);
-            ramp.property("ADBE Ramp-0003").setValue([re0[0] * sx, re0[1] * sy]);
+            ramp.property("ADBE Ramp-0001").setValue([-0.3 * w, -0.2 * w]);
+            ramp.property("ADBE Ramp-0003").setValue([1.3 * w, hh + 0.3 * w]);
+            if (hl.stroke) {
+                try { ly.property("ADBE Root Vectors Group").property(1).property("ADBE Vectors Group")
+                        .property("ADBE Vector Graphic - Stroke").property("ADBE Vector Stroke Width").setValue(hl.stroke); } catch (eS) { L("     (stroke width not set: " + eS + ")"); }
+            }
             ly.startTime += hl.t - ly.inPoint;
+            if (hl.draw) {
+                // shorter draw-on for small elements: pull the last Start/End trim key in to inPoint + draw
+                try {
+                    var trim = null, rv = ly.property("ADBE Root Vectors Group");
+                    for (var q = 1; q <= rv.numProperties; q++) if (rv.property(q).matchName == "ADBE Vector Filter - Trim") trim = rv.property(q);
+                    var tk = ["ADBE Vector Trim Start", "ADBE Vector Trim End"];
+                    for (var q2 = 0; q2 < 2; q2++) {
+                        var tp = trim.property(tk[q2]), kk = tp.numKeys, kv = tp.keyValue(kk);
+                        var ei = tp.keyInTemporalEase(kk), eo = tp.keyOutTemporalEase(kk);
+                        var ii = tp.keyInInterpolationType(kk), oi = tp.keyOutInterpolationType(kk);
+                        tp.removeKey(kk);
+                        var nk = tp.addKey(ly.inPoint + hl.draw);
+                        tp.setValueAtKey(nk, kv); tp.setTemporalEaseAtKey(nk, ei, eo); tp.setInterpolationTypeAtKey(nk, ii, oi);
+                    }
+                } catch (eT) { L("     (draw time not set: " + eT + ")"); }
+            }
             ly.setTrackMatte(matte, TrackMatteType.ALPHA);
             L("     " + hl.name + " " + ly.inPoint.toFixed(3) + "-" + ly.outPoint.toFixed(3));
         }

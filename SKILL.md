@@ -128,13 +128,13 @@ this recording. Keep the approved structure:
    - `P.play`, `P.hold_under` + crossfade (`xin`) to skip loading pages.
    - Camera moves with `P.move(t, Z(px, py, 125|150))` that start on cursor departures and travel with the cursor.
    - A click that changes the page: end the shot on the last old-page frame, start the next on the first
-     new-page frame, and `P.cut(P.T, REST)`. The new page is wide until the cursor sets off; then move in with it.
+     new-page frame, and `P.cut(P.T, REST)`: the footage cuts, the camera eases out to wide over ~0.8 s (never a hard camera jump). Or pull out before the click as the cursor heads for the footer button. Then move in with the cursor.
    - Speeds: travel and clicks 1.0–1.5x, drawers and menus 1.5–2x, typing and date pickers 3–4x. Trim idle time.
    - VO in phrases: `P.say(n, t, w0, w1)` / `P.say_at(n, word, t_click, w0, w1)`: each phrase on its own action.
    - `P.patch(name, F_clean, box, t_in, t_out)` paints out a stray tooltip or browser popup with a clean frame.
    - Two-step framing when a click opens a dialog elsewhere.
    - `P.anchor(line, 'keyword', t_click)` for VO sync.
-   - `P.highlight` for the element the VO points at.
+   - `P.highlight` for the element the VO points at: box measured to the element's exact edges on a full-res frame (no padding), its own corner `radius`, one highlight at a time.
    - `P.marker` for every step.
 5. **Result and list steps.** The same rules apply. Zoom out during crossfades to new pages.
 6. **Outro.** Crossfade to the final state, then `P.move(tin + 0.333, REST)`. Stay wide; there is no final push-in.
@@ -189,7 +189,7 @@ trim or extend shots. Then sanity-check:
 - **Notes:** change `plan.py`, run `zps.py build` (it always builds fresh from Save-1 into the next Save-N), then
   render, check and review as above. Number the changes in your reply the way the user numbered their notes.
 - **The user edited a save by hand** (`zps.py status` shows it; `build` refuses to overwrite their work):
-  1. Run `zps.py dump --save <ours>` and `zps.py dump --save <theirs>`, then `zps.py diff <ours> <theirs>`.
+  1. Run `zps.py dump --save <ours>` and `zps.py dump --save <theirs>`, then `zps.py diff <ours> <theirs>`. If they saved over our build, diff against the previous save and against `plan.json` to tell their changes from ours. The dump shows the value under each expression (e.g. a highlight's gradient points).
   2. Watch those moments in their render (`sheet.py`).
   3. Work out *why* they made each change, and fold it into `plan.py`. For things the plan cannot express (new
      layers, design tweaks), patch on top of their save with `zps.py build --from <theirs>`, or a small custom jsx
@@ -206,7 +206,8 @@ trim or extend shots. Then sanity-check:
 - [ ] Every new page starts wide, then the camera moves in with the cursor; 30f brand ease.
 - [ ] Nothing faster than 4x on screen; multi-action VO lines split into phrases that sit on their actions.
 - [ ] Everything is editable in the AE project (no baked clips). Render named as a decimal version.
-- [ ] Highlights padded, inside the window, no extra zoom on stills. The question card reads in 2 lines.
+- [ ] Highlights sit exactly on the element's border with its corner radius, show mint and purple, never two at once, inside the window, no extra zoom on stills.
+- [ ] No hard camera jump at a page-changing click: the camera eases out on the new page or is already wide. The question card reads in 2 lines.
 - [ ] The outro stays wide; the end card is 4.8s before the music hit; the music splice is inaudible (listen around
       the cut).
 - [ ] `empty frames: none`, `0 expression errors`, glitch scan clean, loudness checked.

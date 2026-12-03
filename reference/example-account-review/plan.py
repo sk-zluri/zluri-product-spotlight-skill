@@ -1,13 +1,15 @@
-"""Zluri Product Spotlight - "Account Review in Access Reviews" - edit plan for v0.5 (rebuilt from the user's notes on v0.4).
+"""Zluri Product Spotlight - "Account Review in Access Reviews" - edit plan matching the user-approved v1
+(v0.5-v0.7 rebuilt from the user's notes on v0.4; then the user's own hand edits of Save-13 folded in, marked "user v1").
 
 What changed against v0.4 (the user's review, Dec 2026):
-  1/2  Opening: a designed scene (Assets/Opening/opening.html, Zluri design system, real app logos) rendered to
-       Opening-Animation.mov and laid over the dimmed window. It now starts on "configuring every app one by one".
+  1/2  Opening: a designed scene (Assets/Opening/opening.html, Zluri design system, real app logos) built as native AE layers
+       (opening_scene.jsx) over the dimmed window. It now starts on "configuring every app one by one".
   3/6  VO lines are spoken in PHRASES paced to the cursor (P.say): "Name it," -> typing -> "assign an owner," -> owner
        picked -> "and this time, select Account as the entity type." Typing runs 4x (was 14x), drawers 1.8-2x (was 2.5x),
        date pickers 4x (was 12x).
   4/5  The cursor leads. A click that changes the page CUTS to the new page (P.cut: the recording itself cuts there),
-       the page is seen wide, and the camera moves in together with the cursor's next journey.
+       and the camera EASES out to wide on the new page (user v1: never a hard camera jump), then moves in together
+       with the cursor's next journey. Highlights sit exactly on the element's border (user v1).
   7    Ending rebuilt: created list -> open the certification -> Review -> Insights. The camera follows the cursor to
        the bar, each chip is highlighted on its word, External is clicked on "One external account", and the shot
        pulls out wide for the closing line.
@@ -88,7 +90,7 @@ def build(P):
     s1 = V.speech(1)
     t2 = fr(P.vo[1] + s1[1] + 1.1)                           # line 2 starts ~1 s after line 1, the window clear again
     a, b = P.say(2, t2, None, 'name')                        # "Head to Access Reviews and create a new certification."
-    P.highlight('HL-Create-Button', t2 + 1.2, [3144, 354, 3600, 456])
+    P.highlight('HL-Create-Button', t2 + 1.2, [3144, 354, 3600, 456], pad=20)
     P.freeze('List still', B(2.0), b - 0.1)
 
     # ---------------- Step 1: create certification form ----------------
@@ -114,7 +116,7 @@ def build(P):
     P.move(tin, LOW)
     P.lift((25.6, 26.6), (27.02, 27.04))
     note('Next click 1', P.T)
-    P.cut(P.T, REST)                                         # the click changes the page: cut, new page wide
+    P.cut(P.T, REST, ease=0.7)       # user v1: footage cuts on the click, camera EASES out to wide over 0.7 s
 
     # ---------------- Step 2: scope to Salesforce ----------------
     P.marker(P.T, 'Step 2 - Scope to Salesforce')
@@ -135,12 +137,12 @@ def build(P):
     P.hold_under('S2 hold (preview loading)', 37.66, 10)
     a, b = P.say(3, t_prev + 0.15, 'and')                    # "and Zluri pulls in every account associated with it."
     tin, _ = P.freeze('S2 preview loaded', 39.06, b - 0.7, xin=10)
-    P.highlight('HL-Preview-Salesforce', tin + 0.4, [2440, 520, 3760, 1010])
+    P.highlight('HL-Preview-Salesforce', tin + 0.4, [2440, 520, 3760, 1010], pad=20)
     tin, _, sp = P.play('S2 to Next', 39.06, 40.78, 1.3)
     P.move(tin, LOW)
     P.lift((39.5, 40.4), (40.78, 40.84))
     note('Next click 2', P.T)
-    P.cut(P.T, REST)
+    P.cut(P.T, REST, ease=0)         # (left as a hard camera cut in the user's v1 save)
 
     # ---------------- Step 3: privileged filter ----------------
     P.marker(P.T, 'Step 3 - Filter privileged accounts')
@@ -155,21 +157,20 @@ def build(P):
     note('has privileged role click', t_priv)
     P.play('S3 true + apply', 47.1, 49.85, 1.3)
     tin, _, sp = P.play('S3 criteria to refresh', 49.85, 51.45, 1.3)   # 51.47: loading dots start
-    P.highlight('HL-Criteria', tin + 0.1, [830, 1240, 2380, 1440])
+    # user v1: removed the HL-Criteria highlight (it overlapped the preview highlight that the VO is about)
     P.move(at(tin, sp, 49.85, 50.6), PREV)
     t_ref = P.T
     P.hold_under('S3 hold (preview loading)', 51.43, 10)
     a, b = P.say(4, t_ref + 0.1, 'the', 'three')             # "The preview shows exactly who qualifies."
     tin, _ = P.freeze('S3 preview loaded', 53.45, b + 0.1, xin=10)
-    P.highlight('HL-Preview-3-accounts', tin + 0.4, [2450, 540, 3750, 1200])
+    P.highlight('HL-Preview-3-accounts', tin + 0.4, [2450, 540, 3750, 1200], pad=20)
     note('preview 3 accounts', tin)
     P.say(4, b + 0.3, 'three')                               # "3 accounts flagged for review."
     P.play('S3 preview scroll', 54.45, 56.42, 1.5)
     tin, _, sp = P.play('S3 to Next', 56.42, 57.35, 1.0)
-    P.move(tin - 0.15, LOW)
-    P.lift((56.5, 57.2), (57.35, 57.39))
+    P.move(tin - 0.15, REST)         # user v1: pull out to wide WHILE the cursor goes down to Next; the click and
+    P.lift((56.5, 57.2), (57.35, 57.39))   # the page cut then happen on the wide view (no camera change at the cut)
     note('Next click 3', P.T)
-    P.cut(P.T, REST)
 
     # ---------------- Step 4: reviewers, visibility, remediation ("speed through", but readable) ----------------
     P.marker(P.T, 'Step 4 - Reviewers + remediation')
@@ -185,7 +186,7 @@ def build(P):
     tin, _, sp = P.play('S4 update, drawer closes', 66.82, 67.9, 1.2)
     P.move(tin + 0.15, DRAWER)
     a, b = P.say(5, tin + 0.35, 'configure', 'and')          # "configure what they see,"
-    P.highlight('HL-Data-Visibility', tin + 0.55, [840, 905, 2830, 1088])
+    P.highlight('HL-Data-Visibility', tin + 0.13, [842, 910, 2828, 1086], draw=2.2)   # user v1: exact fit, starts as the drawer closes
     P.freeze('S4 visibility hold', 67.9, b + 0.1)
     tin, _, sp = P.play('S4 to set up 2', 67.9, 68.46, 1.0)
     P.say(5, tin + 0.1, 'and', 'same')                       # "and set the remediation actions."
@@ -195,7 +196,7 @@ def build(P):
     P.lift((71.9, 72.8), (75.45, 75.6))
     P.play('S4 update 2 to Next', 72.96, 75.42, 1.6)
     note('Next click 4', P.T)
-    P.cut(P.T, REST)
+    P.cut(P.T, REST, ease=1.0)       # user v1: camera eases out over 1.0 s on the new page
     t_cut = P.T
     P.play('S4 overrides page', 76.98, 77.8, 1.0)            # 75.43-76.95 is spinners: cut over them
     P.say(5, t_cut + 0.3, 'same', 'nothing')                 # "Same setup you've seen before,"
@@ -217,21 +218,22 @@ def build(P):
     P.lift((93.9, 94.6), (95.62, 95.7))
     t_create = P.T
     note('Create click', t_create)
-    P.cut(P.T, REST)
+    P.cut(P.T, REST, ease=0)         # (left as a hard camera cut in the user's v1 save)
 
     # ---------------- Step 6: certification created -> Zluri Insights ----------------
     P.marker(P.T, 'Step 6 - Created, Zluri Insights')
     P.play('S6 created list', 97.3, 98.3, 1.0)
     P.say(6, t_create + 0.25, None, 'zluri')                 # "Once the certification is created,"
-    P.highlight('HL-New-Cert-Row', t_create + 0.45, [880, 624, 3724, 756])
+    P.highlight('HL-New-Cert-Row', t_create + 0.45, [871, 623, 3724, 754])   # user v1: exact fit
     P.freeze('S6 created hold', 98.3, t_create + 2.2)
     P.play('S6 open certification', B(2.3), B(3.76), 1.0, xin=10)
     P.play('S6 detail to review', B(8.1), B(10.5), 1.4)      # the click opens the detail page (skeleton skipped)
     t_ins = P.T
     note('Review click -> Insights', t_ins)
     P.say_at(6, 'insights', t_ins, w0='zluri', w1='you', lead=0.1)   # "Zluri Insights gets to work." on the page
-    P.highlight('HL-Insights-Label', t_ins + 0.15, [250, 498, 705, 645], pad=12)
-    P.freeze('S6 insights wide', B(13.21), t_ins + 1.45)
+    # user v1: highlight the whole Insights bar (label + all chips), starting on the cut to the page
+    P.highlight('HL-Insights-Label', t_ins, [245, 460, 3720, 662])
+    P.freeze('S6 insights wide', B(13.117), t_ins + 1.45)    # user v1 picked this frame
     T_INS.append(t_ins)
     tin, _, sp = P.play('S6 to External chip', B(13.21), B(14.6), 1.0)
     P.move(tin, INS)                                         # camera travels with the cursor to the bar
@@ -239,16 +241,17 @@ def build(P):
     t_w = fr(b + 0.4)
     c0 = V.word(6, 'privileged')
     a2, b2 = P.say(6, t_w, 'privileged', 'one')              # "privileged, external, orphaned, inactive."
-    for nm, w, box in (('Privileged', 'privileged', [1390, 495, 2040, 650]), ('External', 'external', [720, 495, 1360, 650]),
-                       ('Orphaned', 'orphaned', [2065, 495, 2690, 650]), ('Inactive', 'inactive', [2720, 495, 3380, 650])):
-        P.highlight('HL-Chip-' + nm, t_w + V.word(6, w) - c0 - 0.1, box, pad=10)
+    # user v1: boxes sit exactly on each chip's border, with the chip's own corner radius, thinner stroke, 2 s draw
+    for nm, w, box in (('Privileged', 'privileged', [1389, 502, 2025, 624]), ('External', 'external', [721, 503, 1354, 626]),
+                       ('Orphaned', 'orphaned', [2059, 503, 2693, 626]), ('Inactive', 'inactive', [2728, 504, 3361, 627])):
+        P.highlight('HL-Chip-' + nm, t_w + V.word(6, w) - c0 - 0.1, box, radius=23, stroke=8, draw=2.0)
     t_click = fr(b2 + 0.75)
     P.freeze('S6 hover External', B(14.6), t_click)
     note('External click', t_click)
     a3, b3 = P.say(6, t_click - 0.2, 'one', 'that')          # "One external account already flagged."
     P.hold_under('S6 click External', B(14.6), 8)
-    tin, _ = P.freeze('S6 External checked', B(15.45), b3 + 0.85, xin=8)
-    P.highlight('HL-External-Checked', tin + 0.45, [720, 495, 1360, 650], pad=14)
+    tin, _ = P.freeze('S6 External checked', B(15.197), b3 + 0.85, xin=8)   # user v1 picked this frame
+    P.highlight('HL-Chip-External 2', tin + 0.45, [721, 503, 1354, 626], radius=23, stroke=8, draw=2.0)
     a4, b4 = P.say(6, b3 + 0.38, 'that')                     # "That's your signal to act."
     # the header strip is still a loading skeleton until after the click: cover it with the loaded one
     P.patch('Header loaded', B(15.45), [250, 285, 3790, 396], T_INS[-1], tin + 0.4)
@@ -259,7 +262,7 @@ def build(P):
     P.marker(t_o, 'Outro')
     P.move(t_o + 0.3, REST)
     P.outro(t_o + 0.3)
-    P.freeze('Outro hold', B(15.45), P.t_out + 1.2)
+    P.freeze('Outro hold', B(15.197), P.t_out + 1.2)
 
 
 if __name__ == '__main__':

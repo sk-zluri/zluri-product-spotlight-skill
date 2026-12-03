@@ -18,9 +18,18 @@ when the page reacts. Only after that, place the camera moves and the VO on thos
   sits on the recording's bottom edge, follow it down with the camera. If the cursor is in the trimmed bottom strip,
   lift the footage 56px (`P.lift`) for that moment, then drop it back during the next camera move.
 - **A click that changes the page is a cut** (user, Dec 2026: "when Next is clicked, it can cut to the new screen").
-  The recording itself cuts there, so end the shot on the last frame of the old page, start the next shot on the
-  first frame of the new one, and cut the camera to the wide view on that same frame (`P.cut(P.T, REST)`). Do not
-  hold on the button and crossfade.
+  The recording itself cuts there, so end the shot on the last frame of the old page and start the next shot on the
+  first frame of the new one. Do not hold on the button and crossfade.
+- **The footage cuts, the camera never jumps** (the user's own v1 edit, Dec 2026: "the transitions just after
+  clicks"). A hard camera cut from the zoomed button to the wide page on the same frame is two changes at once and
+  reads as a jolt. The user replaced it with one of these, and said it made the cuts "way better":
+  - **Ease out on the new page** (their usual fix): the camera is still on the button when the page changes, and
+    it eases out to the wide view over 0.7–1.0 s starting on the cut frame (brand ease). The new page is revealed
+    by the pull-out. `P.cut(P.T, REST)` does this (default 0.8 s; they used 0.7 s and 1.0 s).
+  - **Pull out before the click**: when the cursor travels a long way down to the footer button, start the move to
+    the wide view as the cursor departs, so it lands wide on the click; the page then cuts wide → wide with no
+    camera change (`P.move(t_departure, REST)` and no `P.cut`).
+  - Either way, the next move in (with the cursor) starts only after the pull-out has finished.
 - **Crossfade only when you skip something**: a loading page, or a jump to another part of the recording
   (20f, 33/33 ease; 8–12f when a click starts it). Never a hard cut between two unrelated moments.
 - **Skip app loading screens.** Freeze the last pre-click frame (`hold_under`) under a crossfade into the loaded
@@ -47,8 +56,9 @@ when the page reacts. Only after that, place the camera moves and the VO on thos
 - **A move starts when the cursor starts heading for the target**, not before it (it would lead the action) and not
   after it (it would lag). Find the departure frame on a contact sheet. Let the move land just before the click.
 - **Establish every new page** (user v5 fix):
-  - A new page starts on the full view (`REST`): by a camera cut when a click opens it, or by pulling out during
-    the crossfade when you skipped to it.
+  - A new page reaches the full view (`REST`) within its first second: by the eased pull-out when a click opens
+    it (see "The footage cuts, the camera never jumps"), or by pulling out during the crossfade when you skipped
+    to it.
   - Hold it wide until the cursor sets off (about 1s).
   - **Then move in together with the cursor** (user, Dec 2026: "the zoom can happen in tandem with the cursor, as
     the user expects the cursor is guiding the flow"). Start the move on the frame the cursor departs, so both
@@ -66,8 +76,33 @@ when the page reacts. Only after that, place the camera moves and the VO on thos
 
 ## Highlights
 
-- Use the template's gradient sweep box (trims on, about 2.7s). Pad it about 20px around the element; the user
-  enlarged the KPI box to give the tiles some breathing room.
+The user reworked every important highlight by hand for the Account Review v1 (Dec 2026). What they did:
+
+- **Fit the element exactly.** The stroke sits on the element's own border: same width, same height, same corner
+  radius. Measure the element's edges on a full-resolution frame of the recording (not a contact sheet) to within
+  2–3 px, and use `P.highlight(name, t, box)` with no padding. A padded box (my earlier 10–20 px) floats around the
+  element and looks approximate. They tightened chips, a table row and a settings row this way.
+  - Corner radius: pass the element's own (`radius=` in recording px): a pill chip was 23, the template default
+    suits cards. A square-cornered box on a rounded chip is wrong.
+  - Exception they left alone: a loose group with no border of its own (a preview panel, the KPI tiles in the BI
+    video) keeps about 20 px of breathing room (`pad=20`).
+- **The gradient must show both colours.** Mint (top-left) to purple (bottom-right) along a diagonal that starts
+  outside the top-left corner and ends outside the bottom-right one, so the stroke changes colour as it travels.
+  The builder now sets this per box; before, the ramp sat far below the box and every highlight came out flat mint.
+  After a build, look at one highlight at full size and check you can see mint and purple.
+- **Small elements get a lighter touch**: stroke 8 instead of 12 and a 2.0 s draw-on instead of 2.67 s for chips
+  and buttons (the builder does this for boxes under 140 px high; `stroke=`, `draw=` override). My reading of why:
+  the thick stroke covered the chip's own border and text, and the slow draw outlasted the word it was timed to.
+- **Highlight what the narration is about, at the size of the idea.** "Zluri Insights gets to work" → they
+  stretched the box from the "Zluri Insights" label to the whole Insights bar (label and all chips); the chips then
+  get their own boxes as each is named.
+- **One highlight at a time.** They switched off the highlight on the filter criteria because it was still on
+  screen when the preview highlight (what the line is about) started. If two would overlap, keep the one the VO
+  names.
+- **Start it with the thing it points at**: on the cut to the page, or the moment the element appears (they moved
+  two highlights 0.15–0.45 s earlier to sit on the cut / the drawer closing), not after a pause.
+- A repeat highlight on the same element (the External chip after it is clicked) is a duplicate of the first one:
+  same box, same radius, same stroke.
 - Keep it inside the screen window. It is track-matted to the window, so it never reaches the border.
 - A highlight on a still frame is enough on its own. Don't zoom as well.
 
@@ -156,6 +191,20 @@ The question card replaced v1's yellow pill (user v5):
   - The opening animation used letter icons on dark cards → real app logos, Zluri design system (cream cards,
     Satoshi, status chips), built as native AE layers.
   - VO lines generated on different days differed by 4–6 dB → `zps.py build` now level-matches them.
+
+- 2026-12-03 (Account Review, the user's hand edit of Save-13 → approved as v1). They changed three things and
+  nothing else (VO phrase cuts, speeds, shot order and the opening stayed as built):
+  - **Camera at page-changing clicks**: hard camera cuts → eased pull-outs (0.7 s and 1.0 s, starting on the cut)
+    or a pull-out that lands on the click. See "The footage cuts, the camera never jumps". Two of the five cuts
+    (Next 2, Create) were left as hard cuts in their save; I have assumed the eased version is the preference and
+    made it `P.cut`'s default. Confirm with the user if it matters.
+  - **Highlights**: exact fit, element's corner radius, working two-colour gradient, thinner/faster on chips, one
+    at a time, sized to what the VO is about. See "Highlights".
+  - **Freeze frames**: they re-picked two held frames a few frames earlier (Insights wide, External checked).
+    When a shot is a freeze, step through the neighbouring frames and hold the cleanest one (cursor settled, no
+    half-drawn hover or tooltip state) rather than the first frame that works.
+  - Taste, in one line: precision over approximation. Boxes land exactly on edges, the camera always eases, and
+    nothing decorative competes with the one thing the narration is pointing at.
 
 ## Custom scenes (problem statements, concept animations)
 

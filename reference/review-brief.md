@@ -38,14 +38,17 @@ modify any file outside your output folder `<out folder>`.
    assist. Every click or action the cursor performs should be visibly shown, and the cursor should never be
    cropped or teleport.
 2. **Cuts follow the cursor.** When a click opens a new page, the picture cuts to the new page on that click
-   (that is intended). Anywhere else, a change of page or a skip in time should crossfade, not hard-cut. Continuous
+   (that is intended). The camera must not jump on that frame as well: it eases out to the wide view over the next
+   0.7-1 s, or is already wide when the click lands. Anywhere else, a change of page or a skip in time should crossfade, not hard-cut. Continuous
    footage that is just sped up is fine.
 3. **Camera moves follow the action.**
    - They start when the cursor starts moving toward the thing being shown.
    - A new page is first shown wide, then the camera moves in together with the cursor (not before it, not
      after it has arrived).
    - They land on something meaningful, never an empty or loading screen.
-4. **Highlights stay inside the screen window.** They must not spill past or touch the window border.
+4. **Highlights are exact.** Each box sits on the border of the element it marks (same size, same corner
+   radius, no floating gap), shows a mint-to-purple gradient, and stays inside the screen window. Two highlights are
+   never on screen at once.
 5. **No glitches:** no blank or missing frames, flashes, pops, jitter, frames from unrelated footage, or audio
    clicks and drops.
 6. **Breathing room:** the title card gets a few seconds before the voice-over starts.

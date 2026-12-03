@@ -76,7 +76,11 @@ $.evalFile(ZPS_SCRIPTS + "zps_lib.jsxinc");
         var modified = false;
         try { modified = p.isModified; } catch (e) {}
         if (!hasKeys && !hasExpr && !modified) return null;
-        if (hasExpr) { o.expr = p.expression; try { o.exprErr = p.expressionError; } catch (e) {} }
+        if (hasExpr) {
+            o.expr = p.expression; try { o.exprErr = p.expressionError; } catch (e) {}
+            // the value UNDER the expression (what the user drags in AE, e.g. a highlight's gradient points)
+            if (!hasKeys) { try { o.pre = val(p, p.valueAtTime(0, true)); } catch (e) {} }
+        }
         if (hasKeys) {
             o.keys = [];
             for (var k = 1; k <= p.numKeys; k++) {

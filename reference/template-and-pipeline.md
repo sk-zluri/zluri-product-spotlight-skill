@@ -42,14 +42,14 @@ so the window stays filled); `px_of(pos, scale)` is its inverse, for reading the
 | Script | Use |
 |---|---|
 | `zps.py setup / build / render / approve / srt / dump / diff / exprcheck / status` | Project CLI (see SKILL.md). Saves auto-increment; renders are decimal working versions (`v0.1`, `v0.2`…) until `approve` turns the one the user approved into the next whole version. `build` refuses to run if the newest save was edited by hand, and level-matches the VO lines (`VOs/_wav/gains.json`). |
-| `zps_plan.py` | Planning library: `Plan`, `Z`, `REST`, `solve`. Beyond play/freeze/move/highlight: `say` / `say_at` (a phrase of a VO line paced to the cursor), `cut` (camera cut on a page-changing click), `overlay` (a custom scene `.jsx`, built as native layers above the question-card dim), `patch` (masked freeze that paints out a stray tooltip or autofill popup). |
+| `zps_plan.py` | Planning library: `Plan`, `Z`, `REST`, `solve`. Beyond play/freeze/move/highlight: `say` / `say_at` (a phrase of a VO line paced to the cursor), `cut` (a page-changing click: the footage cuts and the camera eases out to wide; `ease=0` for a hard camera cut), `overlay` (a custom scene `.jsx`, built as native layers above the question-card dim), `patch` (masked freeze that paints out a stray tooltip or autofill popup). |
 | `cursor_track.py` | Frame-diff timeline of the recording: where the cursor is idle, moving (from → to, in Footage Comp px), where something changes locally, where the PAGE changes. Read it next to the contact sheets to find departures, clicks and dead time. |
 | `html_anim_render.py` | Stills (or an alpha clip) of an HTML scene prototype. For design previews only: the delivered scene is native AE layers. |
 | `run_ae.py` | Runs a skill `.jsx` in the running AE (`AfterFX.exe -r`) and waits for its log. |
 | `build.jsx` | Template copy + `plan.json` → next save. Swaps footage, sets titles, Q-cards, overlays (scene `.jsx`), VO (whole lines and trimmed phrases), highlights, shots, paint-out patches, lift, camera (moves and cuts), music, ducking, outro and markers; checks coverage; saves. |
 | `render.jsx` | Work area → H.264 (40 Mbps output-module template). Also records each VO layer's start/in/out/stretch (`_claude/vo_layers-vN.json`) for subtitles. |
 | `make_srt.py` | Subtitles: VO layer positions + whisper word timings → `.srt` (sentence cues, 2 × 42 chars, script spelling, `_claude/srt_text.json` overrides). `zps.py render` runs it; `zps.py srt --v N` re-runs it. |
-| `dump.jsx` + `aep_dump_text.py` | Full project dump (layers, keys, eases, expressions) for diffing. |
+| `dump.jsx` + `aep_dump_text.py` | Full project dump (layers, keys, eases, expressions and the values under them) for diffing. |
 | `expr_check.jsx` | Lists expression errors. AE shows them as an orange bar in the viewer. |
 | `make_template.jsx` | Maintenance: rebuild the template from a newer approved project. |
 | `src_scan.py` | Recording map: loading stretches, big changes with px boxes, per-second activity. |

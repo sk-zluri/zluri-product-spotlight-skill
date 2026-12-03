@@ -38,7 +38,7 @@ def main(fn, comp_filter=None):
                         if 'sIn' in k: sp = f" sIn={k['sIn']} sOut={k['sOut']}"
                         print(f"        f{k['f']:>7} t={k['t']:.3f} v={fmtv(k.get('v'))} {e}{sp}")
                 elif 'expr' in p:
-                    print(f"      EXPR {name}: {p['expr'][:600]!r}")
+                    print(f"      EXPR {name}: {p['expr'][:600]!r}" + (f"  under it = {fmtv(p['pre'])}" if 'pre' in p else ''))
                 elif 'v' in p:
                     print(f"      {name} = {fmtv(p['v'])}")
 

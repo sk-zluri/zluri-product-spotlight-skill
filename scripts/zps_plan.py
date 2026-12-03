@@ -220,10 +220,17 @@ class Plan:
         self.zooms.append((t0, self.cam)); self.zooms.append((fr(t0 + dur), state))
         self.cam = state; self.cam_free = fr(t0 + dur)
 
-    def cut(self, t, state):
-        """Camera CUT: jump to `state` at comp time t with no move. Use it on the frame a click changes the page (the
-        recording itself cuts there): the new page starts wide, then the camera moves in with the cursor."""
+    def cut(self, t, state, ease=0.8):
+        """The page changes at comp time t (a click: the recording itself cuts there). The FOOTAGE cuts, the CAMERA
+        does not jump: it stays where it was on the click and eases out to `state` over `ease` seconds on the new
+        page (the user's v1 hand edit, Dec 2026: 0.7-1.0 s, brand ease). So the new page is revealed by a pull-out,
+        then the camera moves in again with the cursor. Keep the next move at least `ease` after t.
+        Alternative the user also used: pull out BEFORE the click, while the cursor travels down to the footer
+        button - P.move(t_departure, REST) landing on the click - and then call nothing here (wide -> wide cut).
+        ease=0 gives the old hard camera cut (jump on the same frame); avoid it."""
         t = fr(t)
+        if ease:
+            return self.move(t, state, dur=ease)
         if t < self.cam_free - 1e-6:
             self.warn.append('camera cut at %.3f lands inside the previous move (ends %.3f)' % (t, self.cam_free))
         self.zooms.append((fr(t - 1 / FPS), self.cam, True)); self.zooms.append((t, state))
@@ -236,11 +243,20 @@ class Plan:
         self.lift_k += [(a0, 0.0), (a1, LIFT_PX), (b0, LIFT_PX), (b1, 0.0)]
 
     # -- graphics --
-    def highlight(self, name, t, box, pad=20):
-        """Gradient sweep box (2.7s, trims on) around footage px box [x0,y0,x1,y1], padded, kept inside the window."""
+    def highlight(self, name, t, box, pad=0, radius=None, stroke=None, draw=None):
+        """Gradient sweep box around footage px box [x0,y0,x1,y1], kept inside the window.
+        The user's v1 hand edit (Dec 2026): the box sits EXACTLY on the element's own border - measure the element's
+        edges on a full-resolution frame and leave pad=0; a padded box looks like it floats around the element.
+        radius: the element's own corner radius in footage px (a pill chip ~23, a card ~15; default = template 14).
+        stroke: stroke width; the template's 12 for cards/rows, 8 for small elements such as chips and buttons
+                (default: 8 when the box is under 140 px high, else 12).
+        draw:   seconds the stroke takes to draw on; default 2.0 for small elements, else the template's 2.67."""
         x0, y0, x1, y1 = box
         x0 = max(x0 - pad, 24); y0 = max(y0 - pad, 24); x1 = min(x1 + pad, FC_W - 24); y1 = min(y1 + pad, FC_H - 24)
-        self.hls.append(dict(name=name, t=fr(t), box=[x0, y0, x1, y1]))
+        small = (y1 - y0) < 140 and (x1 - x0) < 900
+        self.hls.append(dict(name=name, t=fr(t), box=[x0, y0, x1, y1], radius=radius,
+                             stroke=stroke if stroke is not None else (8 if small else 12),
+                             draw=draw if draw is not None else (2.0 if small else None)))
 
     def qcard(self, text, t_in, t_out):
         """Question card: window dims (65% black) + blurs over 30f from t_in, white Satoshi 160 text reveals word by word
@@ -351,7 +367,9 @@ def _finalize(P, music, end_pad=0.02):
     for h in P.hls:
         x0, y0, x1, y1 = h['box']; q0 = q_of((x0, y0))
         hls.append(dict(name=h['name'], t=h['t'], pos=[round(q0[0], 3), round(q0[1], 3)],
-                        size=[round((x1 - x0) * FC_SCALE, 3), round((y1 - y0) * FC_SCALE, 3)]))
+                        size=[round((x1 - x0) * FC_SCALE, 3), round((y1 - y0) * FC_SCALE, 3)],
+                        round=round(h['radius'] * FC_SCALE, 2) if h.get('radius') else None,
+                        stroke=h.get('stroke'), draw=h.get('draw')))
     lift = sorted(P.lift_k)
     end = fr(music['end'] - end_pad)
     return dict(fps=FPS, end=end, t_out=P.t_out, k=P.k, music=music, shots=P.shots, zoom=dd, rest=REST,
