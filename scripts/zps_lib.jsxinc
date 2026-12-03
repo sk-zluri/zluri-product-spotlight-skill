@@ -1,0 +1,155 @@
+// Shared ExtendScript helpers for the Zluri Product Spotlight skill. Loaded by every skill .jsx via
+// $.evalFile(ZPS_SCRIPTS + "zps_lib.jsxinc"). ZPS_JOB_FILE / ZPS_SCRIPTS are defined by run_ae.py's wrapper.
+
+var F30 = 1 / 30;
+var ZPS = { log: [], job: null };
+
+function zpsReadJSON(path) {
+    var f = new File(path); f.encoding = "UTF-8"; f.open("r"); var s = f.read(); f.close();
+    return eval("(" + s + ")");
+}
+function zpsInit() { ZPS.job = zpsReadJSON(ZPS_JOB_FILE); return ZPS.job; }
+function L(s) { ZPS.log.push(s); }
+function zpsWriteLog() {
+    var f = new File(ZPS.job.log); f.encoding = "UTF-8"; f.open("w"); f.write(ZPS.log.join("\n") + "\nDONE\n"); f.close();
+}
+function step(name, fn) {
+    try { fn(); L("OK   " + name); return true; }
+    catch (e) { L("FAIL " + name + " :: " + e.toString() + " (line " + e.line + ")"); return false; }
+}
+function fr(t) { return Math.round(t * 30) / 30; }
+
+// Open a project, but never over the user's unsaved work (with dialogs suppressed AE could discard it silently).
+function zpsOpen(path) {
+    var cur = app.project;
+    if (cur && cur.dirty) {
+        throw new Error("AE has unsaved changes in " + (cur.file ? cur.file.fsName : "an untitled project") +
+            ". Ask the user to save or close it, then re-run.");
+    }
+    return app.open(new File(path));
+}
+function findItem(name, typeName) {
+    for (var i = 1; i <= app.project.numItems; i++) {
+        var it = app.project.item(i);
+        if (it.name == name && (!typeName || it.typeName == typeName)) return it;
+    }
+    return null;
+}
+function findLayer(comp, name) {
+    for (var i = 1; i <= comp.numLayers; i++) if (comp.layer(i).name == name) return comp.layer(i);
+    return null;
+}
+function findLayers(comp, pred) {
+    var r = [];
+    for (var i = 1; i <= comp.numLayers; i++) if (pred(comp.layer(i))) r.push(comp.layer(i));
+    return r;
+}
+// The main comp is the 3840x2160 comp holding Zoom-Null + BG-Window + Matte (never trust names alone:
+// imported projects can bring look-alike comps).
+function findMainComp() {
+    for (var i = 1; i <= app.project.numItems; i++) {
+        var c = app.project.item(i);
+        if (c.typeName == "Composition" && c.width == 3840 && c.height == 2160 &&
+            findLayer(c, "Zoom-Null") && findLayer(c, "BG-Window") && findLayer(c, "Matte")) return c;
+    }
+    return null;
+}
+// The Footage Comp is the comp named "Footage Comp" that the main comp uses.
+function findFootageComp(main) {
+    for (var i = 1; i <= main.numLayers; i++) {
+        var s = main.layer(i).source;
+        if (s && s.typeName == "Composition" && s.name == "Footage Comp") return s;
+    }
+    for (var j = 1; j <= app.project.numItems; j++) {
+        var c = app.project.item(j);
+        if (c.typeName == "Composition" && c.name == "Footage Comp" && c.usedIn.length) return c;
+    }
+    return null;
+}
+function footageLayerOf(fcomp) {
+    for (var i = 1; i <= fcomp.numLayers; i++) {
+        var l = fcomp.layer(i);
+        if (l.source && l.source.typeName == "Footage" && l.source.hasVideo && !(l.source.mainSource instanceof SolidSource)) return l;
+    }
+    return null;
+}
+
+function clearKeys(p) { while (p.numKeys > 0) p.removeKey(1); }
+function easeArr(n, speed, inf) { var a = []; for (var i = 0; i < n; i++) a.push(new KeyframeEase(speed, inf)); return a; }
+// Zluri brand move: bezier, speed 0, out influence 34% -> in influence 89%, no spatial curves.
+function brandEase(p) {
+    for (var k = 1; k <= p.numKeys; k++) {
+        p.setInterpolationTypeAtKey(k, KeyframeInterpolationType.BEZIER, KeyframeInterpolationType.BEZIER);
+        var n = p.keyInTemporalEase(k).length;
+        p.setTemporalEaseAtKey(k, easeArr(n, 0, 89), easeArr(n, 0, 34));
+        if (p.isSpatial) {
+            try { p.setSpatialAutoBezierAtKey(k, false); p.setSpatialContinuousAtKey(k, false); } catch (e) {}
+            var z = (p.value.length == 3) ? [0, 0, 0] : [0, 0];
+            try { p.setSpatialTangentsAtKey(k, z, z); } catch (e) {}
+        }
+    }
+}
+function ease33(p) {
+    for (var k = 1; k <= p.numKeys; k++) {
+        var n = p.keyInTemporalEase(k).length;
+        p.setTemporalEaseAtKey(k, easeArr(n, 0, 33.3333), easeArr(n, 0, 33.3333));
+    }
+}
+// Recreate key idx at newTime keeping value, interpolation, eases and spatial tangents.
+function moveKey(p, idx, newTime) {
+    var v = p.keyValue(idx), iI = p.keyInInterpolationType(idx), oI = p.keyOutInterpolationType(idx);
+    var eI = p.keyInTemporalEase(idx), eO = p.keyOutTemporalEase(idx);
+    var sp = p.isSpatial, sI, sO;
+    if (sp) { sI = p.keyInSpatialTangent(idx); sO = p.keyOutSpatialTangent(idx); }
+    p.removeKey(idx);
+    var k = p.addKey(newTime);
+    p.setValueAtKey(k, v);
+    p.setInterpolationTypeAtKey(k, iI, oI);
+    try { p.setTemporalEaseAtKey(k, eI, eO); } catch (e) {}
+    if (sp) { try { p.setSpatialTangentsAtKey(k, sI, sO); } catch (e) {} }
+    return k;
+}
+// Move keys i0 and i0+1 (a hold->move pair) so the pair starts at t0 and keeps its spacing (or gets length d).
+function movePair(p, i0, t0, d) {
+    if (d === undefined) d = p.keyTime(i0 + 1) - p.keyTime(i0);
+    if (t0 > p.keyTime(i0)) { moveKey(p, i0 + 1, t0 + d); moveKey(p, i0, t0); }
+    else { moveKey(p, i0, t0); moveKey(p, i0 + 1, t0 + d); }
+}
+function setText(layer, txt) {
+    var p = layer.property("ADBE Text Properties").property("ADBE Text Document");
+    var td = p.value; td.text = txt; p.setValue(td);
+}
+// Change a text layer's text but keep its visual centre where it was (anchor re-centred on the new text box).
+function setTextKeepCentre(layer, txt, t) {
+    var tr = layer.property("ADBE Transform Group");
+    var ap = tr.property("ADBE Anchor Point"), pos = tr.property("ADBE Position");
+    var r0 = layer.sourceRectAtTime(t, false), a0 = ap.value, p0 = pos.value;
+    var vc = [p0[0] + (r0.left + r0.width / 2 - a0[0]), p0[1] + (r0.top + r0.height / 2 - a0[1])];
+    setText(layer, txt);
+    var r1 = layer.sourceRectAtTime(t, false);
+    ap.setValue([r1.left + r1.width / 2, r1.top + r1.height / 2]);
+    pos.setValue(vc);
+}
+// Expressions in the template that name their own comp (comp("<name>")) break when the comp is renamed by script
+// (AE only rewrites them on a UI rename). Point them at thisComp and re-enable them. Returns the number fixed.
+function fixSelfCompRefs(comp, oldName) {
+    var n = 0, needle = 'comp("' + oldName + '")';
+    function walk(g) {
+        for (var i = 1; i <= g.numProperties; i++) {
+            var p = g.property(i);
+            if (!p) continue;
+            if (p.propertyType == PropertyType.PROPERTY) {
+                try {
+                    if (p.canSetExpression && p.expression.indexOf(needle) >= 0) {
+                        p.expression = p.expression.split(needle).join("thisComp"); p.expressionEnabled = true; n++;
+                    }
+                } catch (e) {}
+            } else walk(p);
+        }
+    }
+    for (var l = 1; l <= comp.numLayers; l++) walk(comp.layer(l));
+    return n;
+}
+function writeText(path, s) {
+    var f = new File(path); f.encoding = "UTF-8"; f.open("w"); f.write(s); f.close();
+}

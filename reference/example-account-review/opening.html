@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Account Review - opening animation</title>
+<style>
+  /* Zluri design system: Satoshi (display) + Inter (UI), warm neutrals, low-fi product UI cards, status chips. */
+  :root {
+    --cream: #FBF9F6; --black: #161411; --linen: #E2DED7; --warm1: #474640; --muted: #8B877F;
+    --blue: #366ECF; --mint: #4AD89A; --forest: #1B9464;
+    --ease: cubic-bezier(.215, .61, .355, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 3840px; height: 2160px; overflow: hidden; background: transparent; }
+  body.preview { background: #0b1d40 url(bg_preview.jpg) center / cover; }
+  #stage { position: absolute; left: 0; top: 0; width: 3840px; height: 2160px; }
+
+  /* five app cards, centred on the visible window (x 136-3695, y 266-2160; centre 1915, 1213) */
+  .card {
+    position: absolute; width: 624px; height: 1008px; top: 709px;
+    border-radius: 36px; overflow: hidden; opacity: 0;
+    background: var(--cream); border: 2px solid var(--linen);
+    box-shadow: 0 48px 140px rgba(8, 14, 34, .42), 0 6px 18px rgba(8, 14, 34, .18);
+    clip-path: inset(0 0 728px 0 round 36px);           /* compact: header only (280 px) */
+  }
+  .head { position: absolute; left: 0; top: 0; width: 100%; height: 280px; padding: 44px 48px 0; }
+  .logo {
+    width: 104px; height: 104px; border-radius: 24px; background: #fff; border: 2px solid var(--linen);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .logo img { width: 64px; height: 64px; object-fit: contain; }
+  .name { margin-top: 26px; font: 500 58px/1.1 'Satoshi', sans-serif; letter-spacing: -0.02em; color: var(--black); white-space: nowrap; }
+  .meta { position: absolute; right: 48px; top: 78px; font: 400 32px/1 'Inter', sans-serif; color: var(--muted); opacity: 0; }
+  .check {
+    position: absolute; right: 44px; top: 64px; width: 68px; height: 68px; border-radius: 50%; background: var(--mint);
+    display: flex; align-items: center; justify-content: center; opacity: 0;
+  }
+  .check svg { width: 38px; height: 38px; }
+  .rule { position: absolute; left: 0; top: 280px; width: 100%; height: 2px; background: var(--linen); }
+
+  .row { position: absolute; left: 0; width: 100%; height: 182px; padding: 0 48px; display: flex; align-items: center; opacity: 0; }
+  .row + .row::before { content: ''; position: absolute; left: 48px; right: 48px; top: 0; height: 2px; background: #EEEBE5; }
+  .av { position: relative; width: 92px; height: 92px; flex: none; }
+  .av .on, .av .ghost, .av .q { position: absolute; inset: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+  .av .on svg { width: 52px; height: 52px; }
+  .av .ghost { border: 4px dashed #8B877F; opacity: 0; }
+  .av .ghost svg { width: 52px; height: 52px; }
+  .av .q { opacity: 0; font: 500 56px/1 'Satoshi', sans-serif; color: var(--cream); background: var(--black); }
+  .bars { margin-left: 28px; flex: none; }
+  .bars i { display: block; height: 22px; border-radius: 11px; background: #CFC9BF; }
+  .bars i + i { margin-top: 16px; height: 16px; background: #E2DED7; }
+  .chip {
+    position: absolute; right: 44px; top: 50%; margin-top: -37px; height: 74px; padding: 0 28px; border-radius: 37px;
+    font: 500 38px/70px 'Inter', sans-serif; letter-spacing: -0.005em; opacity: 0; border: 2px solid; white-space: nowrap;
+  }
+  .chip.ext { color: #4A3794; background: #EFEBFB; border-color: #A99CE3; }
+  .chip.priv { color: #8E1C00; background: #FCE8E2; border-color: #E5704E; }
+  .chip.ina { color: #855302; background: #FDF1DA; border-color: #F3BD60; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+/* Times are COMP seconds of the main video (VO line 1 starts at 4.0 s). T0 = first frame of this clip. */
+const T0 = 7.0;
+const BEAT = {
+  cards: [7.78, 8.22, 8.62, 8.98, 9.30],  // "configuring every app, one by one": the cards land one by one
+  all: 11.02,                               // "all at once": every card is checked together
+  rows: 12.30,                              // "Every app has accounts": cards open, account rows stagger in
+  ghosts: 14.72, ghostStep: 0.24,           // "Not all of them belong to active employees": avatars fade to ghosts
+  ext: 17.92, priv: 19.62, ina: 21.38,      // chips land on their word
+  ask: 24.55,                               // "do you know which ones?": chips drop away, ghosts become ?
+  out: 26.60, end: 27.10
+};
+const APPS = [
+  { n: 'Salesforce', logo: 'salesforce.svg', rows: ['', 'ext', '', 'ina'] },
+  { n: 'Slack', logo: 'slack.svg', rows: ['', 'priv', '', ''] },
+  { n: 'GitHub', logo: 'github_light.svg', rows: ['ina', '', 'ext', ''] },
+  { n: 'Google Workspace', logo: 'google.svg', rows: ['priv', '', '', 'ina'] },
+  { n: 'Zoom', logo: 'zoom.svg', rows: ['ext', '', 'priv', ''] }
+];
+const TINT = ['#88A9EF', '#A99CE3', '#94E9C0', '#F3BD60', '#F3A3C3', '#82A7ED'];
+const LABEL = { ext: 'External', priv: 'Privileged', ina: 'Inactive' };
+const person = c => `<svg viewBox="0 0 24 24"><circle cx="12" cy="8.4" r="4.1" fill="${c}"/><path d="M3.6 21c.5-4.6 4-7.2 8.4-7.2s7.900 2.600 8.400 7.200z" fill="${c}"/></svg>`;
+const EASE = 'cubic-bezier(.215,.61,.355,1)';
+const anims = [];
+const seen = new WeakMap();
+function A(el, frames, t, dur, ease) {
+  // the first animation of a property also holds its start value before it begins; later ones must not (they
+  // would override the earlier animation's result), so they only fill forwards
+  const s = seen.get(el) || new Set(); seen.set(el, s);
+  const props = Object.keys(frames[0]);
+  const first = props.every(p => !s.has(p)); props.forEach(p => s.add(p));
+  anims.push(el.animate(frames, { delay: (t - T0) * 1000, duration: dur * 1000, fill: first ? 'both' : 'forwards', easing: ease || EASE }));
+}
+const stage = document.getElementById('stage');
+const W = 624, GAP = 52, LEFT = 1915 - (5 * W + 4 * GAP) / 2;
+let ghostIdx = 0;
+const ghostOrder = [[0, 1], [2, 0], [4, 0], [1, 1], [3, 0], [2, 2], [0, 3], [4, 2], [3, 3]];
+APPS.forEach((app, ci) => {
+  const c = document.createElement('div'); c.className = 'card'; c.style.left = (LEFT + ci * (W + GAP)) + 'px';
+  c.innerHTML = `<div class="head"><div class="logo"><img src="logos/${app.logo}"></div><div class="name">${app.n}</div>
+    <div class="meta">4 accounts</div>
+    <div class="check"><svg viewBox="0 0 24 24" fill="none" stroke="#161411" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.600 4.600L19 7.500"/></svg></div></div>
+    <div class="rule"></div>`;
+  stage.appendChild(c);
+  // 1. card lands (compact, sits lower so the row of headers is centred), fade + 36 px rise
+  const tc = BEAT.cards[ci];
+  A(c, [{ opacity: 0, transform: 'translateY(400px)' }, { opacity: 1, transform: 'translateY(364px)' }], tc, 0.6);
+  // 2. all at once: mint check on every card at the same moment
+  const ck = c.querySelector('.check');
+  A(ck, [{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'scale(1)' }], BEAT.all, 0.45);
+  A(ck, [{ opacity: 1 }, { opacity: 0 }], BEAT.rows - 0.15, 0.3);
+  // 3. cards open: move up to the resting position and reveal the rows
+  const to = BEAT.rows + ci * 0.07;
+  A(c, [{ transform: 'translateY(364px)', clipPath: 'inset(0 0 728px 0 round 36px)' }, { transform: 'translateY(0px)', clipPath: 'inset(0 0 0px 0 round 36px)' }], to, 0.8);
+  A(c.querySelector('.meta'), [{ opacity: 0 }, { opacity: 1 }], to + 0.35, 0.4);
+  app.rows.forEach((tag, ri) => {
+    const r = document.createElement('div'); r.className = 'row'; r.style.top = (280 + ri * 182) + 'px';
+    const tint = TINT[(ci * 2 + ri * 3) % TINT.length];
+    const w1 = tag ? [150, 130, 160][(ci + ri) % 3] : [250, 300, 220, 280][(ci + ri) % 4], w2 = tag ? [100, 120, 90][(ci * 2 + ri) % 3] : [170, 150, 200, 130][(ci * 3 + ri) % 4];
+    r.innerHTML = `<div class="av"><div class="on" style="background:${tint}">${person('#fff')}</div>
+      <div class="ghost">${person('#A39E95')}</div><div class="q">?</div></div>
+      <div class="bars"><i style="width:${w1}px"></i><i style="width:${w2}px"></i></div>` +
+      (tag ? `<div class="chip ${tag}">${LABEL[tag]}</div>` : '');
+    c.appendChild(r);
+    A(r, [{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'translateY(0)' }], to + 0.3 + ri * 0.1, 0.5);
+    if (!tag) {
+      // on "do you know which ones?" the known accounts step back
+      A(r, [{ opacity: 1 }, { opacity: .38 }], BEAT.ask, 0.5);
+      return;
+    }
+    // 4. this account is not an active employee: avatar fades out, a ghost outline stays behind
+    const gi = ghostOrder.findIndex(g => g[0] === ci && g[1] === ri);
+    const tg = BEAT.ghosts + gi * BEAT.ghostStep;
+    A(r.querySelector('.on'), [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.86)' }], tg, 0.55);
+    A(r.querySelector('.ghost'), [{ opacity: 0 }, { opacity: 1 }], tg + 0.1, 0.55);
+    A(r.querySelector('.bars'), [{ opacity: 1 }, { opacity: .6 }], tg, 0.55);
+    // 5. chips land on their word, staggered across the cards
+    const chip = r.querySelector('.chip');
+    const tt = BEAT[tag] + ci * 0.09;
+    A(chip, [{ opacity: 0, transform: 'translateX(18px)' }, { opacity: 1, transform: 'translateX(0)' }], tt, 0.45);
+    // 6. "do you know which ones?": the labels drop away and every ghost becomes a question
+    A(chip, [{ opacity: 1 }, { opacity: 0 }], BEAT.ask + gi * 0.05, 0.3);
+    A(r.querySelector('.q'), [{ opacity: 0, transform: 'scale(.8)' }, { opacity: 1, transform: 'scale(1)' }], BEAT.ask + 0.15 + gi * 0.05, 0.45);
+    A(r.querySelector('.ghost'), [{ opacity: 1 }, { opacity: 0 }], BEAT.ask + 0.15 + gi * 0.05, 0.3);
+  });
+  // exit: faster than the entrance
+  A(c, [{ opacity: 1 }, { opacity: 0 }], BEAT.out + ci * 0.03, 0.32, 'ease-in');
+});
+anims.forEach(a => a.pause());
+window.DURATION = BEAT.end - T0;
+window.seek = s => { anims.forEach(a => { a.currentTime = s * 1000; }); };     // s = seconds from the clip start
+const q = new URLSearchParams(location.search);
+if (q.has('bg')) document.body.classList.add('preview');
+if (q.has('t')) seek(parseFloat(q.get('t')) - T0);
+if (q.has('play')) { const t0 = performance.now(); (function f() { seek(((performance.now() - t0) / 1000) % (DURATION + 1)); requestAnimationFrame(f); })(); }
+</script>
+</body>
+</html>

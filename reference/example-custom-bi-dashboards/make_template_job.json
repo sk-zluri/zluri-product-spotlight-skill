@@ -1,0 +1,11 @@
+{"src": "D:/Zluri Files/Oct 2026/Feature Spotlight - Custom BI Dashboards/AE Files/Product-Spotlight-14thOct-Save-5.aep",
+ "out": "D:/Zluri Files/Templates/Zluri Product Spotlight Skill/template/Product-Spotlight-Template.aep",
+ "rename": {"Custom Widgets in BI Dashboards": ["Intro-Title"], "Custom Widgets in BI Dashboards - Top": ["Top-Title"],
+   "Q-Pill-Text": ["Q-Card-Text"], "Blur-Overlay-1": ["Q-Card-Blur"], "Dark-Overlay-1": ["Q-Card-Dim"],
+   "HL-KPI-Tiles": ["HL-Prototype"], "zluri-logo-new": ["End-Logo", "Intro-Logo"]},
+ "remove": ["HL-New-Widget-Row", "Stroke-HL-1", "zluri-logo"],
+ "relink": {"mornings-swoop-main-version-02-03-12897.mp3": "D:/Zluri Files/Templates/Zluri Product Spotlight Skill/template/(Footage)/BG Music/mornings-swoop-main-version-02-03-12897.mp3",
+   "zluri-logo": "D:/Zluri Files/Templates/Zluri Product Spotlight Skill/template/(Footage)/Assets/zluri-logo-old.png",
+   "zluri-logo-new": "D:/Zluri Files/Templates/Zluri Product Spotlight Skill/template/(Footage)/Assets/Zluri Final Logos/Zluri Lockup-Knockout&Colour.png"},
+ "title_placeholder": "Feature Title\rGoes Here", "top_placeholder": "Feature Title Goes Here",
+ "q_placeholder": "What question does\rthis feature answer?", "main_name": "Zluri-Product-Spotlight-TEMPLATE-v1"}
