@@ -128,13 +128,13 @@ this recording. Keep the approved structure:
    - `P.play`, `P.hold_under` + crossfade (`xin`) to skip loading pages.
    - Camera moves with `P.move(t, Z(px, py, 125|150))` that start on cursor departures and travel with the cursor.
    - A click that changes the page: end the shot on the last old-page frame, start the next on the first
-     new-page frame, and `P.cut(P.T, REST)`: the footage cuts, the camera eases out to wide over ~0.8 s (never a hard camera jump). Or pull out before the click as the cursor heads for the footer button. Then move in with the cursor.
+     new-page frame, and `P.cut(P.T, REST)`: the footage cuts, the camera eases out to wide over ~0.8 s starting a few frames before the cut (never a hard camera jump), and the next move in waits for the pull-out to finish. Or pull out before the click as the cursor heads for the footer button. Then move in with the cursor.
    - Speeds: travel and clicks 1.0–1.5x, drawers and menus 1.5–2x, typing and date pickers 3–4x. Trim idle time.
    - VO in phrases: `P.say(n, t, w0, w1)` / `P.say_at(n, word, t_click, w0, w1)`: each phrase on its own action.
    - `P.patch(name, F_clean, box, t_in, t_out)` paints out a stray tooltip or browser popup with a clean frame.
    - Two-step framing when a click opens a dialog elsewhere.
    - `P.anchor(line, 'keyword', t_click)` for VO sync.
-   - `P.highlight` for the element the VO points at: box measured to the element's exact edges on a full-res frame (no padding), its own corner `radius`, one highlight at a time.
+   - `P.highlight` for the element the VO points at: box measured to the element's exact edges on a full-res frame (no padding), its own corner `radius`, one highlight per narrated idea (few, never two at once).
    - `P.marker` for every step.
 5. **Result and list steps.** The same rules apply. Zoom out during crossfades to new pages.
 6. **Outro.** Crossfade to the final state, then `P.move(tin + 0.333, REST)`. Stay wide; there is no final push-in.

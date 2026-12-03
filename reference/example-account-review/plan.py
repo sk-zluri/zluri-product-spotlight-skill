@@ -113,10 +113,10 @@ def build(P):
     P.say_at(2, 'account', t_known, w0='and', i0=1, lead=0.25)     # "...select Account" lands on Known Accounts
     note('known accounts click', t_known)
     tin, _, sp = P.play('S1 to Next', 25.25, 27.02, 1.3)
-    P.move(tin, LOW)
+    P.move(tin, LOW, dur=0.667)      # user v1: 20f move so it settles on Next well before the click
     P.lift((25.6, 26.6), (27.02, 27.04))
     note('Next click 1', P.T)
-    P.cut(P.T, REST, ease=0.7)       # user v1: footage cuts on the click, camera EASES out to wide over 0.7 s
+    P.cut(P.T, REST, ease=0.7, lead=0.2)   # user v1: camera starts easing out 6f BEFORE the page changes
 
     # ---------------- Step 2: scope to Salesforce ----------------
     P.marker(P.T, 'Step 2 - Scope to Salesforce')
@@ -142,14 +142,14 @@ def build(P):
     P.move(tin, LOW)
     P.lift((39.5, 40.4), (40.78, 40.84))
     note('Next click 2', P.T)
-    P.cut(P.T, REST, ease=0)         # (left as a hard camera cut in the user's v1 save)
+    P.cut(P.T, REST, ease=1.0, lead=0.167)   # user v1
 
     # ---------------- Step 3: privileged filter ----------------
     P.marker(P.T, 'Step 3 - Filter privileged accounts')
     t_cut = P.T
     P.play('S3 accounts page', 40.85, 41.0, 0.5)
     tin, _, sp = P.play('S3 to add filter', 42.8, 43.78, 1.0)   # 41.0-42.8: cursor parked under the crop, cut
-    P.move(tin, FILT)
+    P.move(max(tin, P.cam_free), FILT)   # user v1: the move in follows straight on from the pull-out
     P.say(4, t_cut + 0.3, None, 'we')                        # "Now filter by account type."
     tin, _, sp = P.play('S3 filter menu', 43.78, 47.1, 1.3)
     t_priv = at(tin, sp, 43.78, 47.07)
@@ -196,7 +196,7 @@ def build(P):
     P.lift((71.9, 72.8), (75.45, 75.6))
     P.play('S4 update 2 to Next', 72.96, 75.42, 1.6)
     note('Next click 4', P.T)
-    P.cut(P.T, REST, ease=1.0)       # user v1: camera eases out over 1.0 s on the new page
+    P.cut(P.T, REST, ease=1.0, lead=0)       # user v1: this one starts on the cut frame
     t_cut = P.T
     P.play('S4 overrides page', 76.98, 77.8, 1.0)            # 75.43-76.95 is spinners: cut over them
     P.say(5, t_cut + 0.3, 'same', 'nothing')                 # "Same setup you've seen before,"
@@ -214,11 +214,11 @@ def build(P):
     P.play('S5 dates', 83.37, 92.3, 4.0)
     P.play('S5 self review', 92.3, 93.8, 2.0)
     tin, _, sp = P.play('S5 to create', 93.8, 95.6, 1.3)
-    P.move(tin, LOW)
+    P.move(tin - 0.167, LOW)
     P.lift((93.9, 94.6), (95.62, 95.7))
     t_create = P.T
     note('Create click', t_create)
-    P.cut(P.T, REST, ease=0)         # (left as a hard camera cut in the user's v1 save)
+    P.cut(P.T, REST, ease=0.667, lead=0.1)   # user v1
 
     # ---------------- Step 6: certification created -> Zluri Insights ----------------
     P.marker(P.T, 'Step 6 - Created, Zluri Insights')
@@ -244,7 +244,7 @@ def build(P):
     # user v1: boxes sit exactly on each chip's border, with the chip's own corner radius, thinner stroke, 2 s draw
     for nm, w, box in (('Privileged', 'privileged', [1389, 502, 2025, 624]), ('External', 'external', [721, 503, 1354, 626]),
                        ('Orphaned', 'orphaned', [2059, 503, 2693, 626]), ('Inactive', 'inactive', [2728, 504, 3361, 627])):
-        P.highlight('HL-Chip-' + nm, t_w + V.word(6, w) - c0 - 0.1, box, radius=23, stroke=8, draw=2.0)
+        P.highlight('HL-Chip-' + nm, t_w + V.word(6, w) - c0 - 0.1, box, radius=23, stroke=8, draw=2.0)   # all four chips stroke 8
     t_click = fr(b2 + 0.75)
     P.freeze('S6 hover External', B(14.6), t_click)
     note('External click', t_click)

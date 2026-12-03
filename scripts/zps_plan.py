@@ -220,7 +220,7 @@ class Plan:
         self.zooms.append((t0, self.cam)); self.zooms.append((fr(t0 + dur), state))
         self.cam = state; self.cam_free = fr(t0 + dur)
 
-    def cut(self, t, state, ease=0.8):
+    def cut(self, t, state, ease=0.8, lead=0.15):
         """The page changes at comp time t (a click: the recording itself cuts there). The FOOTAGE cuts, the CAMERA
         does not jump: it stays where it was on the click and eases out to `state` over `ease` seconds on the new
         page (the user's v1 hand edit, Dec 2026: 0.7-1.0 s, brand ease). So the new page is revealed by a pull-out,
@@ -230,7 +230,10 @@ class Plan:
         ease=0 gives the old hard camera cut (jump on the same frame); avoid it."""
         t = fr(t)
         if ease:
-            return self.move(t, state, dur=ease)
+            # the pull-out starts `lead` s BEFORE the page changes (user v1: 3-6 frames), so the camera is already
+            # moving on the cut frame and the motion carries the eye across it; it never starts from a standstill
+            # on the cut. The move onto the button must have landed by then (settle on the button >= 0.3 s).
+            return self.move(max(t - lead, self.cam_free), state, dur=ease)
         if t < self.cam_free - 1e-6:
             self.warn.append('camera cut at %.3f lands inside the previous move (ends %.3f)' % (t, self.cam_free))
         self.zooms.append((fr(t - 1 / FPS), self.cam, True)); self.zooms.append((t, state))

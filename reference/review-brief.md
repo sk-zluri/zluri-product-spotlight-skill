@@ -38,8 +38,8 @@ modify any file outside your output folder `<out folder>`.
    assist. Every click or action the cursor performs should be visibly shown, and the cursor should never be
    cropped or teleport.
 2. **Cuts follow the cursor.** When a click opens a new page, the picture cuts to the new page on that click
-   (that is intended). The camera must not jump on that frame as well: it eases out to the wide view over the next
-   0.7-1 s, or is already wide when the click lands. Anywhere else, a change of page or a skip in time should crossfade, not hard-cut. Continuous
+   (that is intended). The camera must not jump on that frame as well: it eases out to the wide view over about
+   0.7-1 s, starting a few frames before the cut, or is already wide when the click lands. Anywhere else, a change of page or a skip in time should crossfade, not hard-cut. Continuous
    footage that is just sped up is fine.
 3. **Camera moves follow the action.**
    - They start when the cursor starts moving toward the thing being shown.

@@ -23,13 +23,18 @@ when the page reacts. Only after that, place the camera moves and the VO on thos
 - **The footage cuts, the camera never jumps** (the user's own v1 edit, Dec 2026: "the transitions just after
   clicks"). A hard camera cut from the zoomed button to the wide page on the same frame is two changes at once and
   reads as a jolt. The user replaced it with one of these, and said it made the cuts "way better":
-  - **Ease out on the new page** (their usual fix): the camera is still on the button when the page changes, and
-    it eases out to the wide view over 0.7–1.0 s starting on the cut frame (brand ease). The new page is revealed
-    by the pull-out. `P.cut(P.T, REST)` does this (default 0.8 s; they used 0.7 s and 1.0 s).
+  - **Ease out across the cut** (the default; the user confirmed it): the camera settles on the button, then starts
+    easing out to the wide view **3–6 frames before the page changes** and finishes 0.5–0.9 s into the new page
+    (0.7–1.0 s in all, brand ease). The camera is already moving on the cut frame, so the motion carries the eye
+    across it and the new page is revealed by the pull-out. `P.cut(P.T, REST)` does this (0.8 s, starting 0.15 s
+    early). Land the move onto the button early enough that it rests there about 0.3 s first; shorten that move to
+    20 frames if needed.
   - **Pull out before the click**: when the cursor travels a long way down to the footer button, start the move to
     the wide view as the cursor departs, so it lands wide on the click; the page then cuts wide → wide with no
     camera change (`P.move(t_departure, REST)` and no `P.cut`).
-  - Either way, the next move in (with the cursor) starts only after the pull-out has finished.
+  - **Finish the pull-out first** (user's answer): the next move in starts when the pull-out ends, straight away,
+    with no hold on the wide view needed, even if that puts the camera slightly behind the cursor. Never cut a
+    pull-out short to chase the cursor.
 - **Crossfade only when you skip something**: a loading page, or a jump to another part of the recording
   (20f, 33/33 ease; 8–12f when a click starts it). Never a hard cut between two unrelated moments.
 - **Skip app loading screens.** Freeze the last pre-click frame (`hold_under`) under a crossfade into the loaded
@@ -90,15 +95,15 @@ The user reworked every important highlight by hand for the Account Review v1 (D
   outside the top-left corner and ends outside the bottom-right one, so the stroke changes colour as it travels.
   The builder now sets this per box; before, the ramp sat far below the box and every highlight came out flat mint.
   After a build, look at one highlight at full size and check you can see mint and purple.
-- **Small elements get a lighter touch**: stroke 8 instead of 12 and a 2.0 s draw-on instead of 2.67 s for chips
-  and buttons (the builder does this for boxes under 140 px high; `stroke=`, `draw=` override). My reading of why:
-  the thick stroke covered the chip's own border and text, and the slow draw outlasted the word it was timed to.
+- **Small elements get a lighter touch** (user's answer: 8 for small elements, 12 stays for cards, rows and
+  panels): stroke 8 and a 2.0 s draw-on instead of 2.67 s for chips and buttons (the builder does this for boxes
+  under 140 px high; `stroke=`, `draw=` override). Every highlight in a set (the four chips) gets the same stroke.
 - **Highlight what the narration is about, at the size of the idea.** "Zluri Insights gets to work" → they
   stretched the box from the "Zluri Insights" label to the whole Insights bar (label and all chips); the chips then
   get their own boxes as each is named.
-- **One highlight at a time.** They switched off the highlight on the filter criteria because it was still on
-  screen when the preview highlight (what the line is about) started. If two would overlap, keep the one the VO
-  names.
+- **Fewer highlights.** They switched off the highlight on the filter criteria; their reason: "too many
+  highlights". Use one per narrated idea, on the thing the line is about (there, the preview result), and skip
+  highlights on intermediate steps the cursor already shows. Never two on screen at once.
 - **Start it with the thing it points at**: on the cut to the page, or the moment the element appears (they moved
   two highlights 0.15–0.45 s earlier to sit on the cut / the drawer closing), not after a pause.
 - A repeat highlight on the same element (the External chip after it is clicked) is a duplicate of the first one:
@@ -195,9 +200,9 @@ The question card replaced v1's yellow pill (user v5):
 - 2026-12-03 (Account Review, the user's hand edit of Save-13 → approved as v1). They changed three things and
   nothing else (VO phrase cuts, speeds, shot order and the opening stayed as built):
   - **Camera at page-changing clicks**: hard camera cuts → eased pull-outs (0.7 s and 1.0 s, starting on the cut)
-    or a pull-out that lands on the click. See "The footage cuts, the camera never jumps". Two of the five cuts
-    (Next 2, Create) were left as hard cuts in their save; I have assumed the eased version is the preference and
-    made it `P.cut`'s default. Confirm with the user if it matters.
+    or a pull-out that lands on the click. See "The footage cuts, the camera never jumps". In a second pass they
+    eased the remaining two (Next 2, Create) and moved the pull-outs to start 3–6 frames before the cut; asked
+    which is the default, they chose "start just before the cut". All four chip highlights got stroke 8.
   - **Highlights**: exact fit, element's corner radius, working two-colour gradient, thinner/faster on chips, one
     at a time, sized to what the VO is about. See "Highlights".
   - **Freeze frames**: they re-picked two held frames a few frames earlier (Insights wide, External checked).
